@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Entity Explorer</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        --bg: #f6f8fb;
+        --panel: #ffffff;
+        --accent: #247ba0;
+        --accent-soft: rgba(36, 123, 160, 0.1);
+        --text: #1f2933;
+        --text-muted: #52606d;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111827;
+          --panel: #1f2937;
+          --accent-soft: rgba(36, 123, 160, 0.3);
+          --text: #e5e7eb;
+          --text-muted: #9ca3af;
+        }
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      header {
+        padding: 2.5rem clamp(1.5rem, 3vw, 3rem) 1.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.8rem, 2.6vw, 2.4rem);
+        font-weight: 700;
+      }
+
+      header p {
+        margin: 0;
+        max-width: 50ch;
+        color: var(--text-muted);
+        line-height: 1.5;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 2.5fr) minmax(0, 1.5fr);
+        gap: clamp(1rem, 3vw, 2rem);
+        padding: 0 clamp(1.5rem, 3vw, 3rem) clamp(2rem, 5vw, 4rem);
+      }
+
+      @media (max-width: 992px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--panel);
+        border-radius: 18px;
+        box-shadow: 0 15px 40px rgba(15, 23, 42, 0.08);
+        padding: clamp(1.25rem, 2vw, 2rem);
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+      }
+
+      .panel h2 {
+        margin: 0;
+        font-weight: 600;
+        font-size: 1.1rem;
+      }
+
+      .first-level-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 1rem;
+      }
+
+      .first-level-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1rem;
+        border-radius: 14px;
+        border: 1px solid transparent;
+        background: linear-gradient(var(--panel), var(--panel)) padding-box,
+          linear-gradient(120deg, rgba(36, 123, 160, 0.45), rgba(46, 196, 182, 0.45))
+            border-box;
+      }
+
+      .first-level-card h3 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+
+      ul.second-level-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .second-level-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.6rem 0.75rem;
+        border-radius: 12px;
+        border: 1px solid rgba(71, 85, 105, 0.12);
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .second-level-item:hover,
+      .second-level-item:focus-visible {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+        outline: none;
+      }
+
+      .second-level-item:focus-visible {
+        border-color: var(--accent);
+      }
+
+      .second-level-name {
+        font-weight: 500;
+        color: var(--text);
+      }
+
+      .level-counts {
+        display: inline-flex;
+        gap: 0.4rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .details-empty {
+        margin: 0;
+        color: var(--text-muted);
+      }
+
+      .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      .breadcrumb span:last-child {
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .third-level-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .third-level-card {
+        border-radius: 14px;
+        border: 1px solid rgba(71, 85, 105, 0.15);
+        padding: 0.85rem 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .third-level-card h3 {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+
+      .pill { 
+        display: inline-flex; 
+        padding: 0.3rem 0.6rem; 
+        background: var(--accent-soft); 
+        border-radius: 999px; 
+        color: var(--accent); 
+        font-size: 0.75rem; 
+        font-weight: 500; 
+      }
+
+      .fourth-level {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+      }
+
+      .fourth-level span {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.16);
+        color: var(--text);
+        font-size: 0.72rem;
+        font-weight: 500;
+      }
+
+      .search-bar {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      .search-bar input {
+        flex: 1;
+        padding: 0.65rem 0.85rem;
+        border-radius: 12px;
+        border: 1px solid rgba(71, 85, 105, 0.15);
+        font-size: 0.9rem;
+        background: var(--panel);
+        color: inherit;
+      }
+
+      .search-bar input:focus {
+        outline: 2px solid var(--accent-soft);
+        border-color: var(--accent);
+      }
+
+      .search-results {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .search-result {
+        padding: 0.6rem 0.75rem;
+        border-radius: 12px;
+        border: 1px solid rgba(71, 85, 105, 0.12);
+      }
+
+      .search-result strong {
+        display: block;
+        font-weight: 600;
+      }
+
+      .search-path {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      footer {
+        padding: 0 0 clamp(1.5rem, 5vw, 3rem);
+        display: flex;
+        justify-content: center;
+      }
+
+      footer a {
+        color: var(--accent);
+        text-decoration: none;
+        font-size: 0.85rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Entity Relationship Explorer</h1>
+      <p>
+        Browse entity relationships starting with their first and second level groups.
+        Select any second-level entity to drill into its third and fourth level
+        relationships.
+      </p>
+    </header>
+    <main class="layout">
+      <section class="panel" aria-labelledby="overview-heading">
+        <div class="search-bar">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search entities across all levels"
+            aria-label="Search entities"
+          />
+          <span class="badge" id="entity-count">0 entities</span>
+        </div>
+        <div>
+          <h2 id="overview-heading">Levels 1 ➝ 2 overview</h2>
+          <div id="first-level" class="first-level-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-live="polite" aria-labelledby="details-heading">
+        <h2 id="details-heading">Selected relationship</h2>
+        <p class="details-empty" id="details-empty">Select a 2nd level entity to explore its hierarchy.</p>
+        <div id="details" hidden></div>
+      </section>
+    </main>
+    <footer>
+      <a href="entities.csv" download>Download source CSV</a>
+    </footer>
+
+    <script>
+      const csvUrl = "entities.csv";
+
+      function parseCsv(text) {
+        const lines = text
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
+        const [header, ...rows] = lines;
+        const columns = header.split(",").map((value) => value.trim());
+
+        const tree = new Map();
+        let entityCount = 0;
+
+        const ensureNode = (map, name) => {
+          if (!map.has(name)) {
+            map.set(name, {
+              name,
+              children: new Map(),
+            });
+          }
+          return map.get(name);
+        };
+
+        for (const row of rows) {
+          const rawValues = row.split(",");
+          if (rawValues.every((cell) => cell.trim() === "")) continue;
+          const [l1, l2, l3, l4] = rawValues.map((value) => value.trim());
+
+          const firstName = l1 || "Unassigned";
+          const secondName = l2 || "Unassigned";
+          const thirdName = l3?.length ? l3 : null;
+          const fourthName = l4?.length ? l4 : null;
+
+          const firstNode = ensureNode(tree, firstName);
+          const secondNode = ensureNode(firstNode.children, secondName);
+
+          if (thirdName) {
+            const thirdNode = ensureNode(secondNode.children, thirdName);
+            if (fourthName) {
+              ensureNode(thirdNode.children, fourthName);
+            }
+          } else if (fourthName) {
+            // Treat fourth level value without a third level as a direct child bucket
+            const thirdNode = ensureNode(secondNode.children, "Related items");
+            ensureNode(thirdNode.children, fourthName);
+          }
+
+          entityCount += [firstName, secondName, thirdName, fourthName].filter(Boolean).length;
+        }
+
+        return {
+          tree,
+          entityCount,
+          columns,
+        };
+      }
+
+      function mapToArray(map) {
+        return Array.from(map.values()).map((node) => ({
+          name: node.name,
+          children: node.children ? mapToArray(node.children) : [],
+        }));
+      }
+
+      function renderFirstLevels(tree) {
+        const container = document.getElementById("first-level");
+        container.innerHTML = "";
+
+        const sortedFirstLevels = mapToArray(tree).sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+
+        for (const first of sortedFirstLevels) {
+          const card = document.createElement("article");
+          card.className = "first-level-card";
+
+          const heading = document.createElement("div");
+          heading.style.display = "flex";
+          heading.style.justifyContent = "space-between";
+          heading.style.alignItems = "center";
+
+          const title = document.createElement("h3");
+          title.textContent = first.name;
+
+          const count = document.createElement("span");
+          count.className = "badge";
+          count.textContent = `${first.children.length} 2nd level`;
+
+          heading.append(title, count);
+
+          const list = document.createElement("ul");
+          list.className = "second-level-list";
+
+          const sortedSeconds = [...first.children].sort((a, b) =>
+            a.name.localeCompare(b.name)
+          );
+
+          for (const second of sortedSeconds) {
+            const item = document.createElement("li");
+            item.className = "second-level-item";
+            item.tabIndex = 0;
+            item.dataset.first = first.name;
+            item.dataset.second = second.name;
+
+            const label = document.createElement("span");
+            label.className = "second-level-name";
+            label.textContent = second.name;
+
+            const metrics = document.createElement("span");
+            metrics.className = "level-counts";
+            const thirdCount = second.children.length;
+            const fourthCount = second.children.reduce(
+              (total, node) => total + node.children.length,
+              0
+            );
+            metrics.textContent = `${thirdCount} L3 • ${fourthCount} L4`;
+
+            item.append(label, metrics);
+            list.append(item);
+          }
+
+          if (!list.childElementCount) {
+            const empty = document.createElement("p");
+            empty.textContent = "No second level entries.";
+            empty.className = "details-empty";
+            card.append(heading, empty);
+          } else {
+            card.append(heading, list);
+          }
+
+          container.append(card);
+        }
+      }
+
+      function renderDetails(tree, firstName, secondName) {
+        const details = document.getElementById("details");
+        const emptyState = document.getElementById("details-empty");
+
+        emptyState.hidden = true;
+        details.hidden = false;
+        details.innerHTML = "";
+
+        const breadcrumb = document.createElement("div");
+        breadcrumb.className = "breadcrumb";
+        breadcrumb.innerHTML = `
+          <span>${firstName}</span>
+          <span aria-hidden="true">›</span>
+          <span>${secondName}</span>
+        `;
+
+        details.append(breadcrumb);
+
+        const firstNode = tree.get(firstName);
+        const secondNode = firstNode?.children?.get(secondName);
+
+        if (!secondNode || secondNode.children.size === 0) {
+          const empty = document.createElement("p");
+          empty.className = "details-empty";
+          empty.textContent = "No further relationships recorded.";
+          details.append(empty);
+          return;
+        }
+
+        const thirdList = document.createElement("div");
+        thirdList.className = "third-level-list";
+
+        const thirdNodes = mapToArray(secondNode.children).sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+
+        for (const third of thirdNodes) {
+          const card = document.createElement("article");
+          card.className = "third-level-card";
+
+          const titleRow = document.createElement("div");
+          titleRow.style.display = "flex";
+          titleRow.style.justifyContent = "space-between";
+          titleRow.style.alignItems = "center";
+
+          const title = document.createElement("h3");
+          title.textContent = third.name;
+
+          const badge = document.createElement("span");
+          badge.className = "pill";
+          badge.textContent = `${third.children.length} level 4`;
+
+          titleRow.append(title, badge);
+          card.append(titleRow);
+
+          if (third.children.length > 0) {
+            const fourthWrapper = document.createElement("div");
+            fourthWrapper.className = "fourth-level";
+
+            for (const child of third.children.sort((a, b) =>
+              a.name.localeCompare(b.name)
+            )) {
+              const tag = document.createElement("span");
+              tag.textContent = child.name;
+              fourthWrapper.append(tag);
+            }
+
+            card.append(fourthWrapper);
+          }
+
+          thirdList.append(card);
+        }
+
+        details.append(thirdList);
+      }
+
+      function setupInteractivity(tree) {
+        document
+          .getElementById("first-level")
+          .addEventListener("click", (event) => {
+            const target = event.target.closest(".second-level-item");
+            if (!target) return;
+            renderDetails(tree, target.dataset.first, target.dataset.second);
+          });
+
+        document
+          .getElementById("first-level")
+          .addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            const target = event.target.closest(".second-level-item");
+            if (!target) return;
+            event.preventDefault();
+            renderDetails(tree, target.dataset.first, target.dataset.second);
+          });
+
+        const search = document.getElementById("search");
+        const searchResults = document.createElement("ul");
+        searchResults.className = "search-results";
+        searchResults.id = "search-results";
+        searchResults.hidden = true;
+        search.insertAdjacentElement("afterend", searchResults);
+
+        search.addEventListener("input", () => {
+          const query = search.value.trim().toLowerCase();
+          if (!query) {
+            searchResults.hidden = true;
+            searchResults.innerHTML = "";
+            return;
+          }
+
+          const matches = [];
+
+          for (const [firstName, firstNode] of tree) {
+            if (firstName.toLowerCase().includes(query)) {
+              matches.push({
+                level: 1,
+                name: firstName,
+                path: [firstName],
+              });
+            }
+
+            for (const [secondName, secondNode] of firstNode.children) {
+              if (secondName.toLowerCase().includes(query)) {
+                matches.push({
+                  level: 2,
+                  name: secondName,
+                  path: [firstName, secondName],
+                });
+              }
+
+              for (const [thirdName, thirdNode] of secondNode.children) {
+                if (thirdName.toLowerCase().includes(query)) {
+                  matches.push({
+                    level: 3,
+                    name: thirdName,
+                    path: [firstName, secondName, thirdName],
+                  });
+                }
+
+                for (const [fourthName] of thirdNode.children) {
+                  if (fourthName.toLowerCase().includes(query)) {
+                    matches.push({
+                      level: 4,
+                      name: fourthName,
+                      path: [firstName, secondName, thirdName, fourthName],
+                    });
+                  }
+                }
+              }
+            }
+          }
+
+          searchResults.innerHTML = "";
+          if (matches.length === 0) {
+            const empty = document.createElement("li");
+            empty.textContent = "No matches found.";
+            empty.className = "details-empty";
+            searchResults.append(empty);
+          } else {
+            for (const match of matches.slice(0, 12)) {
+              const item = document.createElement("li");
+              item.className = "search-result";
+              item.innerHTML = `
+                <strong>Level ${match.level}: ${match.name}</strong>
+                <span class="search-path">${match.path.join(" › ")}</span>
+              `;
+              item.tabIndex = 0;
+              item.dataset.path = JSON.stringify(match.path);
+              searchResults.append(item);
+            }
+          }
+          searchResults.hidden = false;
+        });
+
+        searchResults.addEventListener("click", (event) => {
+          const target = event.target.closest(".search-result");
+          if (!target) return;
+          const path = JSON.parse(target.dataset.path);
+          if (path.length >= 2) {
+            renderDetails(tree, path[0], path[1]);
+          }
+        });
+
+        searchResults.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          const target = event.target.closest(".search-result");
+          if (!target) return;
+          const path = JSON.parse(target.dataset.path);
+          if (path.length >= 2) {
+            event.preventDefault();
+            renderDetails(tree, path[0], path[1]);
+          }
+        });
+      }
+
+      async function main() {
+        try {
+          const response = await fetch(csvUrl);
+          const text = await response.text();
+          const { tree, entityCount } = parseCsv(text);
+          document.getElementById("entity-count").textContent = `${entityCount} entities`;
+          renderFirstLevels(tree);
+          setupInteractivity(tree);
+        } catch (error) {
+          console.error("Unable to load CSV", error);
+        }
+      }
+
+      main();
+    </script>
+  </body>
+</html>
